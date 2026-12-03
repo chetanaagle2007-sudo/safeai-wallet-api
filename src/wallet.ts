@@ -43,6 +43,7 @@ export function openWallet(path: string) {
   const setBalance = db.prepare('UPDATE accounts SET balance_paise = ? WHERE id = ?')
   const selectReplay = db.prepare('SELECT fingerprint, response_json FROM idempotency_keys WHERE key = ?')
   const insertReplay = db.prepare('INSERT INTO idempotency_keys VALUES (?, ?, ?)')
+  const healthQuery = db.prepare('SELECT 1 FROM accounts LIMIT 1')
 
   function getAccount(id: string): Account {
     const account = selectAccount.get(id) as Account | undefined
@@ -80,6 +81,7 @@ export function openWallet(path: string) {
 
   return {
     close: () => db.close(),
+    checkHealth: () => { healthQuery.get() },
     createAccount(): Account {
       const id = randomUUID()
       insertAccount.run(id)

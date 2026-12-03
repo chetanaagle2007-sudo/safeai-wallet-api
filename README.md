@@ -11,12 +11,31 @@ npm ci
 npm start
 ```
 
-The server listens on `127.0.0.1:3000` by default. Set `PORT` to change the port or `DB_PATH` to change the database location. The default database is `data/wallet.sqlite`, relative to the working directory. The app creates the directory and schema on first startup and reuses the file on subsequent starts. A persistent filesystem is required to retain data across restarts.
+The server listens on `127.0.0.1:3000` by default. Set `HOST` or `PORT` to change the bind address or port. Set `DB_PATH` to change the database location. The default database is `data/wallet.sqlite`, relative to the working directory. The app creates the directory and schema on first startup and reuses the file on subsequent starts. A persistent filesystem is required to retain data across restarts.
 
 ```sh
 npm test
 npm run typecheck
 ```
+
+## Deploy on Render
+
+Once the deployment changes are on GitHub, create a **Web Service** in Render and select the repository through **Git Provider**. Use the repository root and the following settings.
+
+| Setting | Value |
+| --- | --- |
+| Branch | `main` |
+| Runtime | Node |
+| Build command | `npm ci` |
+| Start command | `npm start` |
+| Health check path | `/health` |
+| Environment variable | `HOST=0.0.0.0` |
+
+Render provides `PORT` automatically. Leave it unset in the dashboard and let the app use Render's value. The existing `package.json` engine range selects Node.js 24.15+ within the 24.x release line. Leave `DB_PATH` unset to use the default SQLite file. [Render web services](https://render.com/docs/web-services) · [Render Node versions](https://render.com/docs/node-version) · [Render health checks](https://render.com/docs/health-checks)
+
+After deployment, open the service URL for the landing page and check `/health` for HTTP `200` and `{"status":"ok"}`.
+
+**Free tier storage is ephemeral.** Render's free hosting filesystem does not preserve the local SQLite file across events such as restarts, spin-downs, and redeploys. Hosted accounts, balances, and idempotency records may reset. Use this deployment for demonstration only. No real money is involved. [Render free service limits](https://render.com/docs/free)
 
 ## API
 
@@ -24,6 +43,8 @@ Send JSON request bodies with `Content-Type: application/json`. Duplicate JSON m
 
 | Method and path | Request body | Success |
 | --- | --- | --- |
+| `GET /` | None | `200` with the HTML landing page |
+| `GET /health` | None | `200` with `{ status: "ok" }` when SQLite is readable |
 | `POST /accounts` | Empty or `{}` | `201` with `{ id, balancePaise }` |
 | `POST /accounts/:id/deposits` | `{ amountPaise }` | `200` with `{ id, balancePaise }` |
 | `POST /transfers` | `{ fromAccountId, toAccountId, amountPaise }` | `200` with `{ fromAccountId, toAccountId, amountPaise, fromBalancePaise, toBalancePaise }` |
@@ -59,6 +80,8 @@ Errors have the shape `{ "error": { "code": "...", "message": "..." } }`.
 | `500` | Unexpected server error |
 | `503` | SQLite is busy. Retry after the interval in the `Retry-After` header |
 
+The health endpoint returns `503` with `{ status: "unavailable" }` when its SQLite read fails.
+
 Deposits and transfers accept an optional `Idempotency-Key` of 1 to 128 ASCII letters, digits, or `._:-` characters. Keys share one namespace across both endpoints. Repeating a successful request with the same key returns its original response, including the original balances. Reusing a key for different inputs returns `409`. Refused operations leave the key available. Use the same key when retrying a request whose result is unknown.
 
 ## Consistency and scope
@@ -67,4 +90,4 @@ Deposits and transfers acquire the SQLite write lock with `BEGIN IMMEDIATE` befo
 
 The tests use temporary database files. One test holds a write lock on one connection and verifies that a separate worker connection encounters SQLite contention, then checks the balances after two competing transfers. The idempotency tests release two independent worker connections from a shared barrier and verify replay, key conflicts, and final balances.
 
-This service is designed for local use. It has no authentication, external deposit verification, or movement history. SQLite allows one writer and the built-in release-candidate `node:sqlite` driver uses synchronous calls, so a busy wait of up to 500 ms can block the event loop. Successful idempotency records are kept indefinitely.
+This service is designed for local use and hosted demonstrations. It has no authentication, external deposit verification, or movement history. SQLite allows one writer and the built-in release-candidate `node:sqlite` driver uses synchronous calls, so a busy wait of up to 500 ms can block the event loop. Successful idempotency records are kept for the lifetime of the database.

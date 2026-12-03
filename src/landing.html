@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SafeAI Wallet API</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, sans-serif;
+      color: #142b2b;
+      background: #f5f8f6;
+      line-height: 1.55;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { width: min(68rem, calc(100% - 2rem)); margin: 0 auto; padding: 3rem 0; }
+    header { padding: clamp(1.5rem, 5vw, 3.5rem); background: #103733; color: #f4fbf7; border-radius: 1rem; }
+    header p { max-width: 65ch; }
+    h1 { margin: .2rem 0 .6rem; font-size: clamp(2.3rem, 7vw, 4.25rem); line-height: 1.05; letter-spacing: -.045em; }
+    h2 { margin-top: 0; font-size: 1.35rem; }
+    .subtitle { margin: 0; color: #b7e7d4; font-weight: 650; }
+    nav { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin-top: 1.25rem; }
+    a { color: #145a4b; text-underline-offset: .2em; }
+    header a { color: #ddffef; }
+    .notice { background: #e3f1e9; border-left: .25rem solid #2c765c; padding: .85rem 1rem; margin: 1.25rem 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; }
+    section { min-width: 0; background: #fff; border: 1px solid #d8e4dd; border-radius: .8rem; padding: clamp(1rem, 3vw, 1.7rem); }
+    .examples { grid-column: 1 / -1; }
+    section p:last-child, section ul:last-child { margin-bottom: 0; }
+    ul { padding-left: 1.3rem; }
+    li + li { margin-top: .35rem; }
+    code { font-family: ui-monospace, Consolas, monospace; }
+    .endpoints { margin: 0; }
+    .endpoints div { border-top: 1px solid #d8e4dd; padding: .6rem 0; }
+    .endpoints dd { margin: .15rem 0 0; color: #38524e; }
+    pre { background: #152c2a; color: #effcf5; padding: 1rem; border-radius: .5rem; overflow-x: auto; margin-bottom: 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="subtitle">Backend Engineer Take-Home Assignment</p>
+      <h1>SafeAI Wallet API</h1>
+      <p>This is an independent hiring assessment project. It is not an official SafeAI product.</p>
+      <nav aria-label="Project links">
+        <a href="https://github.com/chetanaagle2007-sudo/safeai-wallet-api">GitHub repository</a>
+        <a href="#examples">Example requests</a>
+        <a href="/health">Service health</a>
+      </nav>
+    </header>
+    <p class="notice"><strong>Demonstration only.</strong> No real money is involved. Hosted demo balances may reset.</p>
+
+    <div class="grid">
+      <section aria-labelledby="overview">
+        <h2 id="overview">Project overview</h2>
+        <p>A small REST API for creating accounts, depositing demo funds, and transferring integer paise between accounts.</p>
+        <h2>Technology stack</h2>
+        <p>Node.js 24, TypeScript, Express, file-backed SQLite via <code>node:sqlite</code>, and the Node.js test runner.</p>
+        <h2>Implemented features</h2>
+        <ul>
+          <li><strong>Core:</strong> Account creation, deposits, balance reads, atomic transfers, and protection against overdrafts and integer overflow.</li>
+          <li><strong>Stretch:</strong> Idempotency keys for deposits and transfers, independent-worker concurrency tests, and file-backed persistence on a persistent filesystem.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="endpoints">
+        <h2 id="endpoints">API endpoints</h2>
+        <dl class="endpoints">
+          <div><dt><code>GET /</code></dt><dd>Project overview and examples.</dd></div>
+          <div><dt><code>GET /health</code></dt><dd>Service and database read readiness.</dd></div>
+          <div><dt><code>POST /accounts</code></dt><dd>Create an account with a zero balance.</dd></div>
+          <div><dt><code>GET /accounts/:id</code></dt><dd>Read an account balance in paise.</dd></div>
+          <div><dt><code>POST /accounts/:id/deposits</code></dt><dd>Credit demo funds to an account.</dd></div>
+          <div><dt><code>POST /transfers</code></dt><dd>Move demo funds between accounts.</dd></div>
+        </dl>
+      </section>
+
+      <section class="examples" id="examples" aria-labelledby="example-title">
+        <h2 id="example-title">Example requests</h2>
+        <p>Use your service URL for <code>BASE</code>. Run the account request twice and use the returned IDs for <code>FROM_ID</code> and <code>TO_ID</code>.</p>
+        <pre tabindex="0" aria-label="Example curl commands"><code>BASE='http://127.0.0.1:3000'
+curl -fsS -X POST "$BASE/accounts"
+
+FROM_ID='first-account-id'
+TO_ID='second-account-id'
+
+curl -fsS "$BASE/accounts/$FROM_ID/deposits" \
+  -H 'Content-Type: application/json' \
+  -d '{"amountPaise":1000}'
+
+curl -fsS "$BASE/transfers" \
+  -H 'Content-Type: application/json' \
+  -d "{\"fromAccountId\":\"$FROM_ID\",\"toAccountId\":\"$TO_ID\",\"amountPaise\":250}"
+
+curl -fsS "$BASE/accounts/$TO_ID"</code></pre>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

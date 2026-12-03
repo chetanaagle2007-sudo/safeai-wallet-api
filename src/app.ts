@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import express from 'express'
 import type { ErrorRequestHandler, Request } from 'express'
 import iconv from 'iconv-lite'
@@ -85,6 +86,21 @@ const handleError: ErrorRequestHandler = (error, _req, res, next) => {
 
 export function createApp(wallet: Wallet) {
   const app = express()
+  const landingPage = fileURLToPath(new URL('./landing.html', import.meta.url))
+  app.get('/', (_req, res) => {
+    res.sendFile(landingPage)
+  })
+  app.get('/health', (_req, res) => {
+    res.set('Cache-Control', 'no-store')
+    try {
+      wallet.checkHealth()
+    } catch {
+      res.status(503).json({ status: 'unavailable' })
+      return
+    }
+    res.json({ status: 'ok' })
+  })
+
   app.use((req, _res, next) => {
     const emptyBody = req.headers['content-length'] === '0' && !req.headers['transfer-encoding']
     if (req.method === 'POST' && !emptyBody && req.is('application/json') === false) {

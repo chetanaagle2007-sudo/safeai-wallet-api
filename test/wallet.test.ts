@@ -72,6 +72,45 @@ function expectError(response: { status: number; body: { error: { code: string }
   assert.equal(response.body.error.code, code)
 }
 
+test('serves the assessment landing page as HTML', async t => {
+  const api = await fixture(t)
+  const response = await fetch(api.baseUrl)
+  assert.equal(response.status, 200)
+  assert.match(response.headers.get('content-type') ?? '', /^text\/html\b/)
+  const html = await response.text()
+  for (const content of [
+    'SafeAI Wallet API',
+    'Backend Engineer Take-Home Assignment',
+    'It is not an official SafeAI product.',
+    'No real money is involved.',
+    'https://github.com/chetanaagle2007-sudo/safeai-wallet-api',
+    'POST /transfers',
+    'Example requests'
+  ]) {
+    assert.ok(html.includes(content), `Landing page should include ${content}`)
+  }
+})
+
+test('reports health when SQLite is readable', async t => {
+  const api = await fixture(t)
+  const response = await fetch(api.baseUrl + '/health')
+  assert.equal(response.status, 200)
+  assert.equal(response.headers.get('cache-control'), 'no-store')
+  assert.deepEqual(await response.json(), { status: 'ok' })
+})
+
+test('reports unavailable while SQLite cannot be read', async t => {
+  const api = await fixture(t)
+  const lock = new DatabaseSync(api.path)
+  try {
+    lock.exec('BEGIN EXCLUSIVE')
+    assert.deepEqual(await api.request('/health'), { status: 503, body: { status: 'unavailable' } })
+  } finally {
+    lock.close()
+  }
+  assert.deepEqual(await api.request('/health'), { status: 200, body: { status: 'ok' } })
+})
+
 test('creates an account with a readable zero balance', async t => {
   const api = await fixture(t)
   assert.equal(await api.balance(await api.account()), 0)
