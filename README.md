@@ -1,5 +1,11 @@
 # SafeAI Wallet API
 
+## Live Demo
+
+- [Live Wallet API](https://safeai-wallet-api.onrender.com)
+- [API Health Check](https://safeai-wallet-api.onrender.com/health)
+
+
 A small Express API for accounts, deposits, and transfers. Balances are stored as integer paise in a local SQLite file.
 
 ## Run locally
